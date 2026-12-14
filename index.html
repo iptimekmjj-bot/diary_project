@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>일기장</title>
+</head>
+<body>
+  <h1>나의 일기장</h1>
+
+  <form id="form">
+    <input type="hidden" id="diaryId" />
+    <input type="text" id="title" placeholder="일기 제목" required /><br /><br />
+    <textarea id="content" placeholder="일기 내용" rows="4" cols="40" required></textarea><br /><br />
+    <button type="submit" id="btn">저장하기</button>
+  </form>
+
+  <hr />
+  <div id="list"></div>
+
+  <script>
+    const form = document.getElementById('form');
+    const diaryId = document.getElementById('diaryId');
+    const title = document.getElementById('title');
+    const content = document.getElementById('content');
+    const btn = document.getElementById('btn');
+    const list = document.getElementById('list');
+
+    async function getDiaries() {
+      const res = await fetch('/api/diaries');
+      const data = await res.json();
+      list.innerHTML = data.map(d => `
+        <div style="border:1px solid #aaa; padding:10px; margin:10px 0;">
+          <h3>${d.title}</h3>
+          <p>${d.content}</p>
+          <button onclick="editDiary('${d._id}', '${d.title}', '${d.content}')">수정</button>
+          <button onclick="deleteDiary('${d._id}')">삭제</button>
+        </div>
+      `).join('');
+    }
+
+    function editDiary(id, oldTitle, oldContent) {
+      diaryId.value = id;
+      title.value = oldTitle;
+      content.value = oldContent;
+      btn.innerText = '수정 완료';
+    }
+
+    async function deleteDiary(id) {
+      await fetch('/api/diaries/' + id, { method: 'DELETE' });
+      getDiaries();
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = JSON.stringify({ title: title.value, content: content.value });
+
+      if (diaryId.value) {
+        await fetch('/api/diaries/' + diaryId.value, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body
+        });
+      } else {
+        await fetch('/api/diaries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body
+        });
+      }
+
+      diaryId.value = '';
+      title.value = '';
+      content.value = '';
+      btn.innerText = '저장하기';
+      getDiaries();
+    });
+
+    getDiaries();
+  </script>
+</body>
+</html>
